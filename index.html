@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>Signing you in...</title>
+  <style>
+    body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      background: #0f172a; font-family: system-ui, sans-serif; color: #94a3b8; font-size: 15px; }
+  </style>
+</head>
+<body>
+  <div id="msg">Completing sign-in...</div>
+  <script>
+    // Parse the access token from the URL fragment
+    const hash = window.location.hash.substring(1);
+    const params = new URLSearchParams(hash);
+    const token = params.get("access_token");
+    const error = params.get("error");
+
+    if (token) {
+      // Send token back to the opener (the Claude artifact)
+      if (window.opener) {
+        window.opener.postMessage({ type: "MS_AUTH_TOKEN", token }, "*");
+        document.getElementById("msg").textContent = "Signed in! You can close this tab.";
+        setTimeout(() => window.close(), 1500);
+      } else {
+        document.getElementById("msg").textContent = "Signed in! You can close this tab.";
+      }
+    } else if (error) {
+      const desc = params.get("error_description") || error;
+      document.getElementById("msg").textContent = "Auth error: " + desc;
+      if (window.opener) {
+        window.opener.postMessage({ type: "MS_AUTH_ERROR", error: desc }, "*");
+      }
+    } else {
+      document.getElementById("msg").textContent = "No token found. Please try again.";
+    }
+  </script>
+</body>
+</html>
