@@ -2,43 +2,60 @@
 <html>
 <head>
   <meta charset="UTF-8" />
-  <title>Signing you in...</title>
+  <title>Tek District — Sign In</title>
   <style>
-    body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
-      background: #0f172a; font-family: system-ui, sans-serif; color: #94a3b8; font-size: 15px; }
-    .code { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 16px 24px;
-      color: #f1f5f9; font-size: 13px; margin-top: 12px; word-break: break-all; max-width: 400px; text-align: center; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      background: #0f172a; font-family: system-ui, sans-serif; color: #94a3b8; padding: 24px; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 36px;
+      max-width: 520px; width: 100%; text-align: center; }
+    h1 { color: #f1f5f9; font-size: 20px; margin-bottom: 6px; }
+    p { font-size: 14px; margin-bottom: 20px; line-height: 1.6; }
+    .token-box { background: #0f172a; border: 1px solid #334155; border-radius: 8px;
+      padding: 12px; font-family: monospace; font-size: 11px; color: #94a3b8;
+      word-break: break-all; text-align: left; margin-bottom: 16px; max-height: 120px; overflow-y: auto; }
+    button { background: #3b82f6; color: #fff; border: none; border-radius: 8px;
+      padding: 12px 24px; font-size: 14px; font-weight: 600; cursor: pointer; width: 100%; }
+    button:active { opacity: 0.8; }
+    .success { color: #22c55e; font-size: 13px; margin-top: 10px; display: none; }
+    .error { background: #ef444420; border: 1px solid #ef4444; border-radius: 8px;
+      padding: 12px; color: #fca5a5; font-size: 13px; }
   </style>
 </head>
 <body>
-  <div style="text-align:center">
-    <div id="msg">Completing sign-in...</div>
-    <div id="token-box" class="code" style="display:none"></div>
+  <div class="card">
+    <div style="font-size:40px;margin-bottom:12px">📋</div>
+    <h1>Tek District Planner</h1>
+    <div id="content"></div>
   </div>
   <script>
     const hash = window.location.hash.substring(1);
     const params = new URLSearchParams(hash);
     const token = params.get("access_token");
     const error = params.get("error");
+    const el = document.getElementById("content");
 
     if (token) {
-      // Try postMessage first (works in some environments)
-      if (window.opener) {
-        try { window.opener.postMessage({ type: "MS_AUTH_TOKEN", token }, "*"); } catch(e) {}
-      }
-      // Also expose token in a globally accessible way via the page title and a visible element
-      // so the polling fallback can read it
-      document.title = "AUTH_SUCCESS:" + token;
-      document.getElementById("msg").textContent = "✅ Signed in! You can close this tab.";
+      el.innerHTML = `
+        <p style="margin-top:16px">Signed in! Copy the token below and paste it back into the Planner Assistant.</p>
+        <div class="token-box" id="tokenDisplay">${token}</div>
+        <button onclick="copyToken()">📋 Copy Token</button>
+        <div class="success" id="copied">✅ Copied! Go back and paste it in the artifact.</div>
+      `;
     } else if (error) {
-      const desc = params.get("error_description") || error;
-      document.title = "AUTH_ERROR:" + desc;
-      document.getElementById("msg").textContent = "❌ Auth error: " + desc;
-      if (window.opener) {
-        try { window.opener.postMessage({ type: "MS_AUTH_ERROR", error: desc }, "*"); } catch(e) {}
-      }
+      el.innerHTML = `<div class="error" style="margin-top:16px">
+        <strong>Auth Error:</strong> ${params.get("error_description") || error}
+      </div>`;
     } else {
-      document.getElementById("msg").textContent = "No token found. Please try again.";
+      el.innerHTML = `<p style="margin-top:16px">No token found. Please try signing in again.</p>`;
+    }
+
+    function copyToken() {
+      const t = document.getElementById("tokenDisplay").textContent;
+      navigator.clipboard.writeText(t).then(() => {
+        document.getElementById("copied").style.display = "block";
+        document.querySelector("button").textContent = "✅ Copied!";
+      });
     }
   </script>
 </body>
