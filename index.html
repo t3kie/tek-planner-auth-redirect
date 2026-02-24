@@ -6,31 +6,36 @@
   <style>
     body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
       background: #0f172a; font-family: system-ui, sans-serif; color: #94a3b8; font-size: 15px; }
+    .code { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 16px 24px;
+      color: #f1f5f9; font-size: 13px; margin-top: 12px; word-break: break-all; max-width: 400px; text-align: center; }
   </style>
 </head>
 <body>
-  <div id="msg">Completing sign-in...</div>
+  <div style="text-align:center">
+    <div id="msg">Completing sign-in...</div>
+    <div id="token-box" class="code" style="display:none"></div>
+  </div>
   <script>
-    // Parse the access token from the URL fragment
     const hash = window.location.hash.substring(1);
     const params = new URLSearchParams(hash);
     const token = params.get("access_token");
     const error = params.get("error");
 
     if (token) {
-      // Send token back to the opener (the Claude artifact)
+      // Try postMessage first (works in some environments)
       if (window.opener) {
-        window.opener.postMessage({ type: "MS_AUTH_TOKEN", token }, "*");
-        document.getElementById("msg").textContent = "Signed in! You can close this tab.";
-        setTimeout(() => window.close(), 1500);
-      } else {
-        document.getElementById("msg").textContent = "Signed in! You can close this tab.";
+        try { window.opener.postMessage({ type: "MS_AUTH_TOKEN", token }, "*"); } catch(e) {}
       }
+      // Also expose token in a globally accessible way via the page title and a visible element
+      // so the polling fallback can read it
+      document.title = "AUTH_SUCCESS:" + token;
+      document.getElementById("msg").textContent = "✅ Signed in! You can close this tab.";
     } else if (error) {
       const desc = params.get("error_description") || error;
-      document.getElementById("msg").textContent = "Auth error: " + desc;
+      document.title = "AUTH_ERROR:" + desc;
+      document.getElementById("msg").textContent = "❌ Auth error: " + desc;
       if (window.opener) {
-        window.opener.postMessage({ type: "MS_AUTH_ERROR", error: desc }, "*");
+        try { window.opener.postMessage({ type: "MS_AUTH_ERROR", error: desc }, "*"); } catch(e) {}
       }
     } else {
       document.getElementById("msg").textContent = "No token found. Please try again.";
