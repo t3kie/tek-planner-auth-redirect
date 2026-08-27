@@ -1,11 +1,11 @@
-# Version: 1.0.0
-# Changes: Initial DCR fallback so missing MCP OAuth clients re-register on /authorize instead of 404
-# Previous Changes: None
+# Version: 1.0.1
+# Changes: Document that connection OAuth Scopes, Resource Parameter, and JSON Headers are preserved via register_client
+# Previous Changes: Initial DCR fallback so missing MCP OAuth clients re-register on /authorize instead of 404
 """
 title: MCP OAuth DCR Fallback
 author: Tek District
 author_url: https://github.com/t3kie/tek-planner-auth-redirect
-version: 1.0.0
+version: 1.0.1
 required_open_webui_version: 0.6.0
 description: >
   After an Open WebUI restart (or when in-memory MCP OAuth clients disappear),
@@ -14,6 +14,12 @@ description: >
   because that re-runs Dynamic Client Registration. This filter does that same
   re-registration automatically on the authorize request, then continues the
   normal redirect to Syncro/Hudu.
+
+  Connection fields (OAuth Scopes, OAuth Resource Parameter, JSON Headers) are
+  not the 404 cause. Leave Scopes empty (discovered) and Resource on Automatic
+  unless a provider requires an override. JSON Headers are extra MCP HTTP
+  headers, not OAuth authorize parameters. Re-registration calls Open WebUI's
+  register_client(), which reapplies saved connection OAuth options.
 
   Also set a stable WEBUI_SECRET_KEY on the Open WebUI container. If that key
   changes across restarts, stored OAuth client blobs cannot be decrypted.
@@ -69,7 +75,12 @@ def make_authorize_wrapper(
     get_client: Callable[..., Any],
     get_client_info: Callable[..., Any],
 ) -> Callable[..., Awaitable[Any]]:
-    """Wrap oauth_client_authorize so a missing client is re-registered first."""
+    """Wrap oauth_client_authorize so a missing client is re-registered first.
+
+    DCR is delegated to Open WebUI register_client() so saved connection
+    options stay in effect: oauth_scope, oauth_resource_parameter, and MCP
+    JSON headers from Admin > Integrations > Edit Connection.
+    """
 
     async def wrapped(*args: Any, **kwargs: Any) -> Any:
         client_id = _extract_named_arg("client_id", 0, args, kwargs)

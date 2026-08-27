@@ -1,6 +1,6 @@
-# Version: 1.0.0
-# Changes: Tests for MCP OAuth DCR fallback helpers and authorize wrappers
-# Previous Changes: None
+# Version: 1.0.1
+# Changes: Assert DCR fallback passes the original request into register_client
+# Previous Changes: Tests for MCP OAuth DCR fallback helpers and authorize wrappers
 
 from __future__ import annotations
 
@@ -53,6 +53,7 @@ class ParseAuthorizePathTests(unittest.TestCase):
 class AuthorizeWrapperTests(unittest.IsolatedAsyncioTestCase):
     async def test_missing_client_triggers_dcr_then_original(self):
         clients = {}
+        seen = {}
 
         async def get_client(client_id):
             return clients.get(client_id)
@@ -61,6 +62,8 @@ class AuthorizeWrapperTests(unittest.IsolatedAsyncioTestCase):
             return clients.get(client_id)
 
         async def register_client(request, client_id):
+            seen["request"] = request
+            seen["client_id"] = client_id
             clients[client_id] = {"client_id": "upstream-id"}
             return True
 
@@ -75,7 +78,8 @@ class AuthorizeWrapperTests(unittest.IsolatedAsyncioTestCase):
         )
 
         self.assertEqual(result, "redirect-to-syncro")
-        self.assertIn("mcp:syncro_mcp_restricted", clients)
+        self.assertEqual(seen["request"], "req")
+        self.assertEqual(seen["client_id"], "mcp:syncro_mcp_restricted")
         original.assert_awaited_once_with(
             client_id="mcp:syncro_mcp_restricted",
             request="req",
